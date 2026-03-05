@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Advanced Ping Pong Game</title>
+
+<style>
+
+body{
+    background:#000;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    font-family:Arial;
+}
+
+#gameCanvas{
+    background:#111;
+    border:4px solid white;
+}
+
+#score{
+    position:absolute;
+    top:20px;
+    color:white;
+    font-size:30px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="score">0 : 0</div>
+
+<canvas id="gameCanvas" width="900" height="500"></canvas>
+
+<script>
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let paddleHeight = 100;
+let paddleWidth = 12;
+let speed = 8;
+
+let leftScore = 0;
+let rightScore = 0;
+
+let scoreDisplay = document.getElementById("score");
+
+let leftPaddle = {
+    x:0,
+    y:200
+};
+
+let rightPaddle = {
+    x:canvas.width - paddleWidth,
+    y:200
+};
+
+let ball = {
+    x:canvas.width/2,
+    y:canvas.height/2,
+    radius:10,
+    speedX:5,
+    speedY:5
+};
+
+let keys = {};
+
+document.addEventListener("keydown", e => {
+    keys[e.key] = true;
+});
+
+document.addEventListener("keyup", e => {
+    keys[e.key] = false;
+});
+
+function playSound(){
+
+    let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let oscillator = audioCtx.createOscillator();
+    oscillator.connect(audioCtx.destination);
+    oscillator.start();
+    oscillator.stop(audioCtx.currentTime + 0.05);
+
+}
+
+function drawRect(x,y,w,h,color){
+    ctx.fillStyle=color;
+    ctx.fillRect(x,y,w,h);
+}
+
+function drawBall(){
+    ctx.beginPath();
+    ctx.arc(ball.x,ball.y,ball.radius,0,Math.PI*2);
+    ctx.fillStyle="white";
+    ctx.fill();
+    ctx.closePath();
+}
+
+function update(){
+
+    // Left player W/S
+    if(keys["w"] && leftPaddle.y > 0){
+        leftPaddle.y -= speed;
+    }
+
+    if(keys["s"] && leftPaddle.y + paddleHeight < canvas.height){
+        leftPaddle.y += speed;
+    }
+
+    // Right player arrows
+    if(keys["ArrowUp"] && rightPaddle.y > 0){
+        rightPaddle.y -= speed;
+    }
+
+    if(keys["ArrowDown"] && rightPaddle.y + paddleHeight < canvas.height){
+        rightPaddle.y += speed;
+    }
+
+    ball.x += ball.speedX;
+    ball.y += ball.speedY;
+
+    if(ball.y < 0 || ball.y > canvas.height){
+        ball.speedY *= -1;
+    }
+
+    // Left paddle collision
+    if(ball.x < paddleWidth &&
+       ball.y > leftPaddle.y &&
+       ball.y < leftPaddle.y + paddleHeight){
+
+        ball.speedX *= -1.1;
+        playSound();
+
+    }
+
+    // Right paddle collision
+    if(ball.x > canvas.width - paddleWidth &&
+       ball.y > rightPaddle.y &&
+       ball.y < rightPaddle.y + paddleHeight){
+
+        ball.speedX *= -1.1;
+        playSound();
+
+    }
+
+    // Score right player
+    if(ball.x < 0){
+        rightScore++;
+        resetBall();
+    }
+
+    // Score left player
+    if(ball.x > canvas.width){
+        leftScore++;
+        resetBall();
+    }
+
+    scoreDisplay.innerText = leftScore + " : " + rightScore;
+
+}
+
+function resetBall(){
+
+    ball.x = canvas.width/2;
+    ball.y = canvas.height/2;
+
+    ball.speedX = 5 * (Math.random() > 0.5 ? 1 : -1);
+    ball.speedY = 5;
+
+}
+
+function draw(){
+
+    drawRect(0,0,canvas.width,canvas.height,"black");
+
+    // center line
+    for(let i=0;i<canvas.height;i+=30){
+        drawRect(canvas.width/2-1,i,2,20,"white");
+    }
+
+    drawRect(leftPaddle.x,leftPaddle.y,paddleWidth,paddleHeight,"white");
+    drawRect(rightPaddle.x,rightPaddle.y,paddleWidth,paddleHeight,"white");
+
+    drawBall();
+
+}
+
+function game(){
+
+    update();
+    draw();
+
+}
+
+setInterval(game,1000/60);
+
+</script>
+
+</body>
+</html>
